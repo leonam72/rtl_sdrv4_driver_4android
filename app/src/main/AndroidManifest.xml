@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  ~ rtl_tcp_andro is a library that uses libusb and librtlsdr to
+  ~ rtlv4_tcp_andro is a library that uses libusb and librtlsdr to
   ~ turn your Realtek RTL2832 based DVB dongle into a SDR receiver.
   ~ It independently implements the rtl-tcp API protocol for native Android usage.
   ~ Copyright (C) 2022 by Signalware Ltd <driver@sdrtouch.com>
@@ -21,18 +21,18 @@
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools"
+          package="leon.rtlv4_tcp_andro"
           android:installLocation="internalOnly">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
     <queries>
         <package android:name="marto.androsdr2" />
         <package android:name="marto.androsdr2.a" />
         <package android:name="de.ses.wavesink" />
-        <package android:name="com.mantz_it.rfanalyzer" />
         <package android:name="io.welle.welle" />
         <package android:name="com.enthusiasticcoder.adsbflightmonitor" />
         <package android:name="com.sdr_labs.magicsdr" />
@@ -50,9 +50,9 @@
         android:label="@string/app_name"
         android:theme="@style/AppTheme"
         tools:ignore="UnusedAttribute"
-        android:name="com.sdrtouch.rtlsdr.RtlSdrApplication">
+        android:name="leon.rtlv4_tcp_andro.rtlsdr.RtlSdrApplication">
 
-        <activity android:name="com.sdrtouch.rtlsdr.DeviceOpenActivity"
+        <activity android:name="leon.rtlv4_tcp_andro.rtlsdr.DeviceOpenActivity"
                   android:theme="@android:style/Theme.Dialog"
                   android:exported="true" >
             <intent-filter>
@@ -66,7 +66,7 @@
         </activity>
 
         <activity
-            android:name="com.sdrtouch.rtlsdr.UsbDelegate"
+            android:name="leon.rtlv4_tcp_andro.rtlsdr.UsbDelegate"
             android:theme = "@android:style/Theme.Translucent.NoTitleBar"
             android:exported="true" >
             <intent-filter>
@@ -79,7 +79,7 @@
         </activity>
 
         <activity
-            android:name="com.sdrtouch.rtlsdr.StreamActivity"
+            android:name="leon.rtlv4_tcp_andro.rtlsdr.StreamActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -89,8 +89,8 @@
         </activity>
 
         <service
-            android:name="com.sdrtouch.rtlsdr.BinaryRunnerService"
-            android:foregroundServiceType="mediaPlayback"
+            android:name="leon.rtlv4_tcp_andro.rtlsdr.BinaryRunnerService"
+            android:foregroundServiceType="connectedDevice"
             android:exported="false" />
     </application>
 </manifest>

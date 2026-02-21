@@ -4,7 +4,14 @@ PROJECT( "librtlsdr" C )
 
 ADD_SUBDIRECTORY(libusb)
 
-FILE ( GLOB_RECURSE SOURCES_LIB "src/*.c" )
+SET ( SOURCES_LIB
+    src/librtlsdr.c
+    src/tuner_e4k.c
+    src/tuner_fc0012.c
+    src/tuner_fc0013.c
+    src/tuner_fc2580.c
+    src/tuner_r82xx.c
+)
 
 SET ( CMAKE_C_FLAGS         "-Wall" )
 SET ( CMAKE_C_FLAGS_DEBUG   "-g -DDEBUG")

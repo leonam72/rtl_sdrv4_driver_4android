@@ -1,5 +1,5 @@
 /*
- * rtl_tcp_andro is a library that uses libusb and librtlsdr to
+ * rtlv4_tcp_andro is a library that uses libusb and librtlsdr to
  * turn your Realtek RTL2832 based DVB dongle into a SDR receiver.
  * It independently implements the rtl-tcp API protocol for native Android usage.
  * Copyright (C) 2022 by Signalware Ltd <driver@sdrtouch.com>
@@ -48,7 +48,7 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     mVM = vm;
 
     initialize(env);
-    logClass = (jclass) (*env)->NewGlobalRef(env, (*env)->FindClass(env, "com/sdrtouch/tools/Log"));
+    logClass = (jclass) (*env)->NewGlobalRef(env, (*env)->FindClass(env, "leon/rtlv4_tcp_andro/tools/Log"));
     logMethod = (*env)->GetStaticMethodID(env, logClass, "appendLine", "(Ljava/lang/String;)V");
     return JNI_VERSION_1_6;
 }

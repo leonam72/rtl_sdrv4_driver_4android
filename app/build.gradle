@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace 'marto.rtl_tcp_andro'
+    namespace 'leon.rtlv4_tcp_andro'
     compileSdk 34
 
     defaultConfig {
-        applicationId "marto.rtl_tcp_andro"
+        applicationId "leon.rtlv4_tcp_andro"
         minSdk 21
-        targetSdk 36
+        targetSdk 34
         versionCode 32
         versionName "3.152"
 
@@ -23,8 +23,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }
 
@@ -37,6 +37,5 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.4.0'
 
     implementation project(path: ':sdrdrivertools')
-    implementation project(path: ':hackrf')
     implementation project(path: ':rtlsdr')
 }

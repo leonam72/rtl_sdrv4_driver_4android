@@ -12,8 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "rtl_tcp_andro"
+rootProject.name = "leon.rtlv4_tcp_andro"
 include ':app'
 include ':rtlsdr'
-include ':hackrf'
 include ':sdrdrivertools'

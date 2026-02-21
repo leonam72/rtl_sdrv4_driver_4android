@@ -1,5 +1,5 @@
 /*
- * rtl_tcp_andro is a library that uses libusb and librtlsdr to
+ * rtlv4_tcp_andro is a library that uses libusb and librtlsdr to
  * turn your Realtek RTL2832 based DVB dongle into a SDR receiver.
  * It independently implements the rtl-tcp API protocol for native Android usage.
  * Copyright (C) 2022 by Signalware Ltd <driver@sdrtouch.com>
@@ -30,7 +30,7 @@
 #define RUN_OR(command, exit_command) { \
     int cmd_result = command; \
     if (cmd_result != 0) { \
-        throwExceptionWithInt(env, "com/sdrtouch/core/exceptions/SdrException", cmd_result); \
+        throwExceptionWithInt(env, "leon/rtlv4_tcp_andro/core/exceptions/SdrException", cmd_result); \
         exit_command; \
     }; \
 }
@@ -159,7 +159,7 @@ void tcpCommandCallback(sdrtcp_t * tcpserv, void * pointer, sdr_tcp_command_t * 
             set_gain_by_index(dev->rtl_dev, cmd->parameter);
             break;
         case TCP_ANDROID_EXIT:
-            LOGI("tcpCommandCallback: client requested to close rtl_tcp_andro");
+            LOGI("tcpCommandCallback: client requested to close leon.rtlv4_tcp_andro");
             sdrtcp_stop_serving_client(tcpserv);
             break;
         case TCP_ANDROID_GAIN_BY_PERCENTAGE:
@@ -184,7 +184,7 @@ void rtlsdr_callback(unsigned char *buf, uint32_t len, void *pointer) {
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_openAsync(
+Java_leon_rtlv4_1tcp_1andro_rtlsdr_driver_RtlSdrDevice_openAsync(
         JNIEnv *env, jobject instance, jlong pointer, jint fd, jint gain, jlong samplingrate,
         jlong frequency, jint port, jint ppm, jint biast, jstring address_, jstring devicePath_) {
     WITH_DEV(dev);
@@ -278,7 +278,7 @@ rel_jni:
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_initialize(JNIEnv *env, jobject instance) {
+Java_leon_rtlv4_1tcp_1andro_rtlsdr_driver_RtlSdrDevice_initialize(JNIEnv *env, jobject instance) {
     rtlsdr_android_t* ptr = malloc(sizeof(rtlsdr_android_t));
     sdrtcp_init(&ptr->tcpserv);
     ptr->rtl_dev = NULL;
@@ -286,7 +286,7 @@ Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_initialize(JNIEnv *env, jobject ins
 }
 
 JNIEXPORT void JNICALL
-Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_deInit(JNIEnv *env, jobject instance, jlong pointer) {
+Java_leon_rtlv4_1tcp_1andro_rtlsdr_driver_RtlSdrDevice_deInit(JNIEnv *env, jobject instance, jlong pointer) {
     WITH_DEV(dev);
     sdrtcp_free(&dev->tcpserv);
     if (dev->rtl_dev != NULL) {
@@ -297,13 +297,13 @@ Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_deInit(JNIEnv *env, jobject instanc
 }
 
 JNIEXPORT void JNICALL
-Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_close__J(JNIEnv *env, jobject instance,
+Java_leon_rtlv4_1tcp_1andro_rtlsdr_driver_RtlSdrDevice_close__J(JNIEnv *env, jobject instance,
                                                       jlong pointer) {
     WITH_DEV(dev);
     sdrtcp_stop_serving_client(&dev->tcpserv);
 }
 
-JNIEXPORT jobjectArray JNICALL Java_com_sdrtouch_rtlsdr_driver_RtlSdrDevice_getSupportedCommands(JNIEnv *env, jobject instance) {
+JNIEXPORT jobjectArray JNICALL Java_leon_rtlv4_1tcp_1andro_rtlsdr_driver_RtlSdrDevice_getSupportedCommands(JNIEnv *env, jobject instance) {
     jint * commands = (jint *) SUPPORTED_COMMANDS;
     int n_commands = sizeof(SUPPORTED_COMMANDS) / sizeof(SUPPORTED_COMMANDS[0]);
 

@@ -3,12 +3,12 @@ plugins {
 }
 
 android {
-    namespace 'info.martinmarinov.rtlsdr'
+    namespace 'leon.rtlv4_tcp_andro.rtlsdr'
     compileSdk 34
 
     defaultConfig {
         minSdk 21
-        targetSdk 36
+        targetSdk 34
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
@@ -21,8 +21,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
     externalNativeBuild {
         cmake {

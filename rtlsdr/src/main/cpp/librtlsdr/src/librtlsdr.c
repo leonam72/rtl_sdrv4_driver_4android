@@ -2,7 +2,6 @@
  * rtl-sdr, turns your Realtek RTL2832 based DVB dongle into a SDR receiver
  * Copyright (C) 2012-2014 by Steve Markgraf <steve@steve-m.de>
  * Copyright (C) 2012 by Dimitri Stolnikov <horiz0n@gmx.net>
- *  Copyright © 2013-2022 Signalware Ltd <driver@sdrtouch.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -68,8 +67,6 @@ enum rtlsdr_async_status {
 };
 
 #define FIR_LEN 16
-#define EEPROM_SIZE	256
-#define STR_OFFSET	0x09
 
 /*
  * FIR coefficients.
@@ -125,6 +122,7 @@ struct rtlsdr_dev {
 	char manufact[256];
 	char product[256];
 	int force_bt;
+	enum rtlsdr_ds_mode direct_sampling_mode;
 };
 
 void rtlsdr_set_gpio_bit(rtlsdr_dev_t *dev, uint8_t gpio, int val);
@@ -368,6 +366,7 @@ static rtlsdr_dongle_t known_devices[] = {
 #define BULK_TIMEOUT	0
 
 #define EEPROM_ADDR	0xa0
+#define EEPROM_SIZE     256
 
 enum usb_reg {
 	USB_SYSCTL		= 0x2000,
@@ -803,7 +802,7 @@ int rtlsdr_get_usb_strings(rtlsdr_dev_t *dev, char *manufact, char *product,
 		libusb_get_string_descriptor_ascii(dev->devh, dd.iManufacturer,
 						   (unsigned char *)manufact,
 						   buf_max);
-    }
+	}
 
 	if (product) {
 		memset(product, 0, buf_max);
@@ -888,22 +887,43 @@ int rtlsdr_read_eeprom(rtlsdr_dev_t *dev, uint8_t *data, uint8_t offset, uint16_
 int rtlsdr_set_center_freq(rtlsdr_dev_t *dev, uint32_t freq)
 {
 	int r = -1;
+	int last_ds;
 
 	if (!dev || !dev->tuner)
 		return -1;
 
+	/* Get the last direct sampling status */
+	last_ds = rtlsdr_get_direct_sampling(dev);
+	if (last_ds < 0)
+		return 1;
+
+	/* Check if direct sampling should be enabled.
+	* Also only enable auto switch if ds mode is 0 (aka None, or standard mode)
+	*/
+	if(dev->direct_sampling_mode == 0) {
+		dev->direct_sampling = (freq < 24000000 && dev->tuner_type == RTLSDR_TUNER_R820T) ? 2 : 0;
+	}
+
 	if (dev->direct_sampling) {
+		rtlsdr_set_i2c_repeater(dev, 0);
 		r = rtlsdr_set_if_freq(dev, freq);
 	} else if (dev->tuner && dev->tuner->set_freq) {
 		rtlsdr_set_i2c_repeater(dev, 1);
 		r = dev->tuner->set_freq(dev, freq - dev->offs_freq);
-		rtlsdr_set_i2c_repeater(dev, 0);
+		/*rtlsdr_set_i2c_repeater(dev, 0);*/
 	}
 
 	if (!r)
 		dev->freq = freq;
 	else
 		dev->freq = 0;
+
+	/* Have to run this after dev->freq is updated to avoid setting
+	* the previous frequency back again
+	*/
+	if (last_ds != dev->direct_sampling) {
+		return _rtlsdr_set_direct_sampling(dev, dev->direct_sampling);
+	}
 
 	return r;
 }
@@ -1039,7 +1059,7 @@ int rtlsdr_set_tuner_gain(rtlsdr_dev_t *dev, int gain)
 	if (dev->tuner->set_gain) {
 		rtlsdr_set_i2c_repeater(dev, 1);
 		r = dev->tuner->set_gain((void *)dev, gain);
-		rtlsdr_set_i2c_repeater(dev, 0);
+		/*rtlsdr_set_i2c_repeater(dev, 0);*/
 	}
 
 	if (!r)
@@ -1068,7 +1088,7 @@ int rtlsdr_set_tuner_if_gain(rtlsdr_dev_t *dev, int stage, int gain)
 	if (dev->tuner->set_if_gain) {
 		rtlsdr_set_i2c_repeater(dev, 1);
 		r = dev->tuner->set_if_gain(dev, stage, gain);
-		rtlsdr_set_i2c_repeater(dev, 0);
+		/*rtlsdr_set_i2c_repeater(dev, 0);*/
 	}
 
 	return r;
@@ -1084,7 +1104,7 @@ int rtlsdr_set_tuner_gain_mode(rtlsdr_dev_t *dev, int mode)
 	if (dev->tuner->set_gain_mode) {
 		rtlsdr_set_i2c_repeater(dev, 1);
 		r = dev->tuner->set_gain_mode((void *)dev, mode);
-		rtlsdr_set_i2c_repeater(dev, 0);
+		/*rtlsdr_set_i2c_repeater(dev, 0);*/
 	}
 
 	return r;
@@ -1163,10 +1183,28 @@ int rtlsdr_set_agc_mode(rtlsdr_dev_t *dev, int on)
 	if (!dev)
 		return -1;
 
+	/* FOR TESTING ONLY. Uncomment to enable repurposing the RTL AGC button
+	* for switching registers on/off. Uses to test functions of registers easily. */
+
+	/*
+	rtlsdr_set_i2c_repeater(dev, 1);
+	r82xx_toggle_test(&dev->r82xx_p, on);
+	rtlsdr_set_i2c_repeater(dev, 0);
+	return 0;
+	*/
+
 	return rtlsdr_demod_write_reg(dev, 0, 0x19, on ? 0x25 : 0x05, 1);
 }
 
+
 int rtlsdr_set_direct_sampling(rtlsdr_dev_t *dev, int on)
+{
+	/* When the UI sets the ds mode, remember the mode set */
+	dev->direct_sampling_mode = (enum rtlsdr_ds_mode)on;
+	return _rtlsdr_set_direct_sampling(dev, on);
+}
+
+int _rtlsdr_set_direct_sampling(rtlsdr_dev_t *dev, int on)
 {
 	int r = 0;
 
@@ -1246,8 +1284,15 @@ int rtlsdr_set_offset_tuning(rtlsdr_dev_t *dev, int on)
 		return -1;
 
 	if ((dev->tuner_type == RTLSDR_TUNER_R820T) ||
-	    (dev->tuner_type == RTLSDR_TUNER_R828D))
+	    (dev->tuner_type == RTLSDR_TUNER_R828D)) {
+		/* RTL-SDR-BLOG Hack, enables us to turn on the bias tee by
+		* clicking on "offset tuning" in software that doesn't have
+		* specified bias tee support. Offset tuning is not used for
+		*R820T devices so it is no problem.
+		*/
+		rtlsdr_set_bias_tee(dev, on);
 		return -2;
+	}
 
 	if (dev->direct_sampling)
 		return -3;
@@ -1439,11 +1484,12 @@ int rtlsdr_get_index_by_serial(const char *serial)
 /* Returns true if the manufact_check and product_check strings match what is in the dongles EEPROM */
 int rtlsdr_check_dongle_model(void *dev, char *manufact_check, char *product_check)
 {
-	if ((strcmp(((rtlsdr_dev_t *)dev)->manufact, manufact_check) == 0 && strcmp(((rtlsdr_dev_t *)dev)->product, product_check) == 0))
+	if ((strcmp(((rtlsdr_dev_t *)dev)->manufact, manufact_check) == 0&& strcmp(((rtlsdr_dev_t *)dev)->product, product_check) == 0))
 		return 1;
 
 	return 0;
 }
+
 
 int rtlsdr_open(rtlsdr_dev_t **out_dev, uint32_t index)
 {
@@ -1456,6 +1502,7 @@ int rtlsdr_open(rtlsdr_dev_t **out_dev, uint32_t index)
 	struct libusb_device_descriptor dd;
 	uint8_t reg;
 	ssize_t cnt;
+	uint8_t buf[EEPROM_SIZE];
 
 	dev = malloc(sizeof(rtlsdr_dev_t));
 	if (NULL == dev)
@@ -1543,13 +1590,13 @@ int rtlsdr_open(rtlsdr_dev_t **out_dev, uint32_t index)
 	rtlsdr_init_baseband(dev);
 	dev->dev_lost = 0;
 
-    /* Get device manufacturer and product id */
-    r = rtlsdr_get_usb_strings(dev, dev->manufact, dev->product, NULL);
+	/* Get device manufacturer and product id */
+	r = rtlsdr_get_usb_strings(dev, dev->manufact, dev->product, NULL);
 
-    /* Probe tuners */
+	/* Probe tuners */
 	rtlsdr_set_i2c_repeater(dev, 1);
 
-    reg = rtlsdr_i2c_read_reg(dev, E4K_I2C_ADDR, E4K_CHECK_ADDR);
+	reg = rtlsdr_i2c_read_reg(dev, E4K_I2C_ADDR, E4K_CHECK_ADDR);
 	if (reg == E4K_CHECK_VAL) {
 		fprintf(stderr, "Found Elonics E4000 tuner\n");
 		dev->tuner_type = RTLSDR_TUNER_E4000;
@@ -1636,6 +1683,14 @@ found:
 	default:
 		break;
 	}
+
+	/* Hack to force the Bias T to always be on if we set the IR-Endpoint
+	* bit in the EEPROM to 0. Default on EEPROM is 1.
+	*/
+	r = rtlsdr_read_eeprom(dev, buf, 0, EEPROM_SIZE);
+	dev->force_bt = (buf[7] & 0x02) ? 0 : 1;
+	if(dev->force_bt)
+		rtlsdr_set_bias_tee(dev, 1);
 
 	if (dev->tuner->init)
 		r = dev->tuner->init(dev);
@@ -2053,28 +2108,6 @@ int rtlsdr_set_bias_tee(rtlsdr_dev_t *dev, int on)
 	return rtlsdr_set_bias_tee_gpio(dev, 0, on);
 }
 
-int get_string_descriptor(int pos, uint8_t *data, char *str)
-{
-	int len, i, j = 0;
-
-	len = data[pos];
-
-	if (data[pos + 1] != 0x03)
-		fprintf(stderr, "Error: invalid string descriptor!\n");
-
-	for (i = 2; i < len; i += 2)
-		str[j++] = data[pos + i];
-
-	str[j] = 0x00;
-
-	return pos + i;
-}
-
-
-
-// Patch for Android
-
-#include "rtl-sdr-android.h"
 #include <android/log.h>
 #define LOGI(...) ((void)__android_log_print(ANDROID_LOG_INFO, "rtl-sdr-android", __VA_ARGS__))
 
@@ -2152,8 +2185,8 @@ int rtlsdr_open2(rtlsdr_dev_t **out_dev, int fd, const char * devicePath) {
 	 * */
 
 	r = rtlsdr_read_eeprom(dev, buf, 0, EEPROM_SIZE);
-	pos = get_string_descriptor(STR_OFFSET, buf, dev->manufact);
-	get_string_descriptor(pos, buf, dev->product);
+	//pos = get_string_descriptor(STR_OFFSET, buf, dev->manufact);
+	//get_string_descriptor(pos, buf, dev->product);
 
 	/* Probe tuners */
 	rtlsdr_set_i2c_repeater(dev, 1);
