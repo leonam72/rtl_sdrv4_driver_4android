@@ -1,5 +1,8 @@
 # Usage
 
+
+(THIS FORK IS UNDER ADAPTATION)
+
 This driver implements an extension of the rtl-tcp protocol. It is fully compatible with any rtl-tcp capable client. However it also adds a number of additional commands that can allow Android clients to use the same API to control other SDR hardware devices such as the SDRplay or HackRF.
 
 Here are the steps you need to take when building your app so you can start receiving I/Q samples and control the tuner.
